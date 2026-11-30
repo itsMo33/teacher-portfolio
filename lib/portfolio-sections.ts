@@ -156,7 +156,6 @@ export const PORTFOLIO_SECTIONS: PortfolioSection[] = [
     hasSubsections: true,
     subsections: [
       { key: "administrative_tasks", labelAr: "التكاليف الإدارية" },
-      { key: "exam_writing", labelAr: "تكاليف وضع الاختبارات" },
       { key: "exam_assignment", labelAr: "تكليف الاختبارات", approval: "exam_assignment" },
       { key: "duty", labelAr: "المناوبة" },
       { key: "recess_supervision", labelAr: "إشراف الفسحة" },
