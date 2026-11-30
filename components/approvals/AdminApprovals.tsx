@@ -87,10 +87,11 @@ export function AdminApprovals({ teachers, items }: { teachers: { id: string; na
     }
   }
 
-  async function cancel(id: string) {
-    if (!window.confirm("إلغاء هذا الطلب؟")) return;
-    const res = await fetch(`/api/approvals/${id}`, { method: "DELETE" });
-    if (!res.ok) return setMessage({ ok: false, text: (await res.json().catch(() => ({}))).error ?? "تعذّر الإلغاء" });
+  async function remove(item: ApprovalView) {
+    const text = item.status === "approved" ? `حذف «${APPROVAL_LABEL[item.kind]}» الخاص بـ ${item.teacherName}؟ المعلم وافق عليه، وسيُحذف نهائيًا مع ملفه وموافقته.` : `حذف «${APPROVAL_LABEL[item.kind]}» الخاص بـ ${item.teacherName}؟`;
+    if (!window.confirm(text)) return;
+    const res = await fetch(`/api/approvals/${item.id}`, { method: "DELETE" });
+    if (!res.ok) return setMessage({ ok: false, text: (await res.json().catch(() => ({}))).error ?? "تعذّر الحذف" });
     router.refresh();
   }
 
@@ -260,11 +261,9 @@ export function AdminApprovals({ teachers, items }: { teachers: { id: string; na
                           {i.status === "approved" ? "عرض / طباعة مع الموافقة" : "عرض الملف"}
                         </a>
                       )}
-                      {i.status === "pending" && (
-                        <button type="button" onClick={() => cancel(i.id)} className="text-red-600 hover:underline">
-                          إلغاء
-                        </button>
-                      )}
+                      <button type="button" onClick={() => remove(i)} className="text-red-600 hover:underline">
+                        حذف
+                      </button>
                     </td>
                   </tr>
                 ))}

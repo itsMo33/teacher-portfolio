@@ -1,6 +1,7 @@
 import "server-only";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import { sendPush } from "@/lib/push";
+import { PORTFOLIO_BUCKET } from "@/lib/supabase/storage";
 import { APPROVAL_LABEL, type ApprovalKind, type ApprovalView } from "@/lib/approvals-shared";
 
 const SELECT = "id, kind, teacher_id, title, subject, details, due_date, created_at, status, approved_at, file_path, file_name, teacher:users!approval_requests_teacher_id_fkey(name)";
@@ -125,9 +126,19 @@ export async function approveRequest(id: string, teacher: { id: string; name: st
   return { ok: true };
 }
 
-export async function cancelRequest(id: string): Promise<boolean> {
-  const { data } = await supabaseAdmin.from("approval_requests").delete().eq("id", id).eq("status", "pending").select("id");
-  return (data ?? []).length > 0;
+/** The administration deletes a request in any state, even one the teacher already approved. Its PDF goes too, unless
+ *  another request still uses the same file. */
+export async function deleteRequest(id: string): Promise<{ deleted: boolean; view?: ApprovalView }> {
+  const { data: row } = await supabaseAdmin.from("approval_requests").select(SELECT).eq("id", id).maybeSingle();
+  if (!row) return { deleted: false };
+  const { error } = await supabaseAdmin.from("approval_requests").delete().eq("id", id);
+  if (error) return { deleted: false };
+  const path = (row as unknown as Row).file_path;
+  if (path) {
+    const { count } = await supabaseAdmin.from("approval_requests").select("id", { count: "exact", head: true }).eq("file_path", path);
+    if (!count) await supabaseAdmin.storage.from(PORTFOLIO_BUCKET).remove([path]).catch(() => {});
+  }
+  return { deleted: true, view: toView(row as unknown as Row) };
 }
 
 /** Approved requests this administrator has not opened yet (the number on the bell). */

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth/auth-options";
 import { canReview } from "@/lib/weekly-review";
-import { approveRequest, cancelRequest, getApproval } from "@/lib/approvals";
+import { approveRequest, deleteRequest, getApproval } from "@/lib/approvals";
 import { APPROVAL_LABEL } from "@/lib/approvals-shared";
 import { logActivity } from "@/lib/audit";
 
@@ -24,13 +24,21 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
   return NextResponse.json({ success: true });
 }
 
-/** The administration takes back a request the teacher has not approved yet. */
+/** The administration deletes a request, whether or not the teacher approved it. */
 export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const session = await auth();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   if (!canReview(session.user)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  const ok = await cancelRequest(id);
-  if (!ok) return NextResponse.json({ error: "لا يمكن إلغاء طلب وافق عليه المعلم" }, { status: 409 });
+  const result = await deleteRequest(id);
+  if (!result.deleted || !result.view) return NextResponse.json({ error: "الطلب غير موجود" }, { status: 404 });
+  await logActivity({
+    actorId: session.user.id,
+    actorName: session.user.name ?? "",
+    action: "delete_approval",
+    targetTeacherId: result.view.teacherId,
+    targetTeacherName: result.view.teacherName,
+    details: `${APPROVAL_LABEL[result.view.kind]} (${result.view.status === "approved" ? "كان موافقًا عليه" : "بانتظار الموافقة"})`,
+  });
   return NextResponse.json({ success: true });
 }
