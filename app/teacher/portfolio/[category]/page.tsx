@@ -10,6 +10,8 @@ import { countInquiries, listInquiries, toTeacherView } from "@/lib/inquiries";
 import { InquirySummary } from "@/components/inquiries/InquirySummary";
 import { TeacherInquiries } from "@/components/inquiries/TeacherInquiries";
 import { getExemptDates } from "@/lib/inquiry-exempt";
+import { listApprovals } from "@/lib/approvals";
+import { TeacherApprovals } from "@/components/approvals/TeacherApprovals";
 
 export default async function TeacherPortfolioSectionPage({
   params,
@@ -30,6 +32,9 @@ export default async function TeacherPortfolioSectionPage({
   const inquiries = section.key === "accountability" ? (await listInquiries({ teacherId })).map(toTeacherView) : [];
 
   const exemptDates = section.key === "accountability" ? (await getExemptDates([{ id: teacherId, name: session!.user.name ?? "" }])).get(teacherId) ?? [] : [];
+
+  // the requests the administration sent (تكليف الاختبارات, إقرار إنهاء المنهج)
+  const approvals = section.key === "tasks_assignments" ? await listApprovals({ teacherId }) : [];
 
   const subsections = section.hasSubsections ? section.subsections! : [{ key: "", labelAr: "" }];
 
@@ -94,7 +99,12 @@ export default async function TeacherPortfolioSectionPage({
             {isExemptLicense && (
               <p className="text-sm text-slate-500 dark:text-slate-400">معفى من هذا المتطلب</p>
             )}
-            {isImpactMeasurement ? (
+            {sub.approval ? (
+              <>
+                <TeacherApprovals items={approvals.filter((a) => a.kind === sub.approval)} readOnly={readOnly} />
+                {sub.approval === "curriculum_ack" && attachments.length > 0 && <AttachmentList attachments={attachments} canDelete={false} />}
+              </>
+            ) : isImpactMeasurement ? (
               <ImpactMeasurementSection entries={impactMeasurements} readOnly={readOnly} />
             ) : (
               <>

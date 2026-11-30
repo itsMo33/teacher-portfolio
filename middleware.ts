@@ -21,7 +21,8 @@ export default auth((req) => {
     nextUrl.pathname.startsWith("/api/impact-measurements") ||
     nextUrl.pathname.startsWith("/api/student-referrals") ||
     nextUrl.pathname.startsWith("/api/weekly-review") ||
-    nextUrl.pathname.startsWith("/api/inquiries");
+    nextUrl.pathname.startsWith("/api/inquiries") ||
+    nextUrl.pathname.startsWith("/api/approvals");
 
   if (!session && (isAdminPath || isTeacherPath || isProtectedApi)) {
     if (nextUrl.pathname.startsWith("/api/")) {
@@ -143,5 +144,6 @@ export const config = {
     "/api/student-referrals/:path*",
     "/api/weekly-review/:path*",
     "/api/inquiries/:path*",
+    "/api/approvals/:path*",
   ],
 };

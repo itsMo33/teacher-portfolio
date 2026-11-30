@@ -15,6 +15,7 @@ import { getExemptDates } from "@/lib/inquiry-exempt";
 import { getRecentClassTimeFlags } from "@/lib/class-time-flags";
 import { ProgressGrid } from "@/components/portfolio/ProgressGrid";
 import { PushToggle } from "@/components/ui/PushToggle";
+import { pendingByKind } from "@/lib/approvals";
 import { canUseApp } from "@/lib/app-access";
 
 export default async function TeacherDashboard() {
@@ -31,6 +32,9 @@ export default async function TeacherDashboard() {
   const classTimeFlags = await getRecentClassTimeFlags(session!.user.id);
   const ownExempt = (await getExemptDates([{ id: session!.user.id, name: session!.user.name ?? "" }])).get(session!.user.id) ?? [];
   const inquiryNotice = inquiryAttention((await listInquiries({ teacherId: session!.user.id })).map(toTeacherView), ownExempt);
+
+  const pendingApprovals = await pendingByKind(session!.user.id);
+  const pendingApprovalsTotal = pendingApprovals.exam_assignment + pendingApprovals.curriculum_ack;
 
   const restrictedCategoryLabel = session!.user.restrictedCategory
     ? (await getSchoolManagementCategory(session!.user.restrictedCategory))?.labelAr ?? session!.user.restrictedCategory
@@ -122,6 +126,15 @@ export default async function TeacherDashboard() {
           <span className="text-xs text-blue-700 dark:text-blue-300">اضغط لمعرفة النتيجة</span>
         </Link>
       )}
+      {pendingApprovalsTotal > 0 && (
+        <Link
+          href="/teacher/portfolio/tasks_assignments"
+          className="mb-3 flex items-center justify-between gap-2 rounded-2xl border border-amber-200 bg-amber-50 p-4 transition-transform duration-200 hover:-translate-y-0.5 dark:border-amber-800 dark:bg-amber-900/20"
+        >
+          <span className="font-semibold text-amber-900 dark:text-amber-100">عندك {pendingApprovalsTotal} {pendingApprovalsTotal === 1 ? "طلب بانتظار" : "طلبات بانتظار"} موافقتك (تكليف الاختبارات / إقرار إنهاء المنهج)</span>
+          <span className="text-xs font-medium text-amber-800 dark:text-amber-200">اضغط لفتحها</span>
+        </Link>
+      )}
       {classTimeFlags.length > 0 && (
         <div className="mb-4 flex flex-col gap-2 rounded-2xl border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-900/20 p-4">
           <p className="font-semibold text-red-800 dark:text-red-200">تنبيهات الالتزام بزمن الحصة (آخر 7 أيام)</p>
@@ -183,6 +196,7 @@ export default async function TeacherDashboard() {
         unviewedSectionKeys={unviewedSectionKeys}
         hasUnviewedSchedule={hasUnviewedSchedule}
         professionalLicenseExempt={professionalLicenseExempt}
+        pendingApprovals={pendingApprovals}
       />
     </div>
   );

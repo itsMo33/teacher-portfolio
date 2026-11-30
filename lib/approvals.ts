@@ -1,0 +1,133 @@
+import "server-only";
+import { supabaseAdmin } from "@/lib/supabase/server";
+import { sendPush } from "@/lib/push";
+import { APPROVAL_LABEL, type ApprovalKind, type ApprovalView } from "@/lib/approvals-shared";
+
+const SELECT = "id, kind, teacher_id, title, subject, details, due_date, created_at, status, approved_at, teacher:users!approval_requests_teacher_id_fkey(name)";
+
+type Row = {
+  id: string;
+  kind: ApprovalKind;
+  teacher_id: string;
+  title: string;
+  subject: string | null;
+  details: string | null;
+  due_date: string | null;
+  created_at: string;
+  status: "pending" | "approved";
+  approved_at: string | null;
+  teacher: { name: string } | { name: string }[] | null;
+};
+
+function toView(r: Row): ApprovalView {
+  return {
+    id: r.id,
+    kind: r.kind,
+    teacherId: r.teacher_id,
+    teacherName: (Array.isArray(r.teacher) ? r.teacher[0]?.name : r.teacher?.name) ?? "",
+    title: r.title,
+    subject: r.subject,
+    details: r.details,
+    dueDate: r.due_date,
+    createdAt: r.created_at,
+    status: r.status,
+    approvedAt: r.approved_at,
+  };
+}
+
+/** Every request, or a teacher's own. A missing table (the SQL not run yet) reads as "none". */
+export async function listApprovals(opts: { teacherId?: string; kind?: ApprovalKind; status?: "pending" | "approved"; id?: string } = {}): Promise<ApprovalView[]> {
+  let q = supabaseAdmin.from("approval_requests").select(SELECT).order("created_at", { ascending: false });
+  if (opts.teacherId) q = q.eq("teacher_id", opts.teacherId);
+  if (opts.kind) q = q.eq("kind", opts.kind);
+  if (opts.status) q = q.eq("status", opts.status);
+  if (opts.id) q = q.eq("id", opts.id);
+  const { data, error } = await q;
+  if (error) return [];
+  return ((data ?? []) as unknown as Row[]).map(toView);
+}
+
+export async function getApproval(id: string): Promise<ApprovalView | null> {
+  return (await listApprovals({ id }))[0] ?? null;
+}
+
+/** What waits for a teacher's approval, by kind. */
+export async function pendingByKind(teacherId: string): Promise<Record<ApprovalKind, number>> {
+  const out: Record<ApprovalKind, number> = { exam_assignment: 0, curriculum_ack: 0 };
+  const { data } = await supabaseAdmin.from("approval_requests").select("kind").eq("teacher_id", teacherId).eq("status", "pending");
+  for (const r of data ?? []) out[r.kind as ApprovalKind]++;
+  return out;
+}
+
+/** The accounts that handle approvals: the full administrators (رائد, the manager and the other agents without a scope). */
+export async function getApprovalAdminIds(): Promise<string[]> {
+  const { data } = await supabaseAdmin.from("users").select("id, restricted_category").in("role", ["agent", "manager"]).is("deleted_at", null);
+  return (data ?? []).filter((u) => !u.restricted_category).map((u) => u.id as string);
+}
+
+export async function createApprovals(input: {
+  kind: ApprovalKind;
+  teacherIds: string[];
+  title: string;
+  subject: string | null;
+  details: string | null;
+  dueDate: string | null;
+  createdBy: string;
+}): Promise<{ created: number; error?: string }> {
+  const rows = input.teacherIds.map((teacher_id) => ({
+    kind: input.kind,
+    teacher_id,
+    title: input.title,
+    subject: input.subject,
+    details: input.details,
+    due_date: input.dueDate,
+    created_by: input.createdBy,
+  }));
+  const { error } = await supabaseAdmin.from("approval_requests").insert(rows);
+  if (error) return { created: 0, error: error.message };
+  // each teacher is told once, on every device
+  await Promise.all(
+    input.teacherIds.map((id) =>
+      sendPush([id], { title: APPROVAL_LABEL[input.kind], body: `وصلك ${APPROVAL_LABEL[input.kind]} بانتظار موافقتك.`, url: "/teacher/portfolio/tasks_assignments", tag: `approval-${input.kind}` }),
+    ),
+  );
+  return { created: rows.length };
+}
+
+/** The teacher approves and sends it: it becomes "approved" and the administration is told. */
+export async function approveRequest(id: string, teacher: { id: string; name: string }): Promise<{ ok: boolean; error?: string }> {
+  const { data, error } = await supabaseAdmin
+    .from("approval_requests")
+    .update({ status: "approved", approved_at: new Date().toISOString(), seen_by: [] })
+    .eq("id", id)
+    .eq("teacher_id", teacher.id)
+    .eq("status", "pending")
+    .select("kind")
+    .maybeSingle();
+  if (error) return { ok: false, error: error.message };
+  if (!data) return { ok: false, error: "لا يوجد طلب بانتظار موافقتك بهذا الرقم" };
+  const label = APPROVAL_LABEL[data.kind as ApprovalKind];
+  await sendPush(await getApprovalAdminIds(), { title: `موافقة معلم: ${label}`, body: `${teacher.name} وافق وأرسل ${label}.`, url: "/admin/approvals", tag: "approval-approved" });
+  return { ok: true };
+}
+
+export async function cancelRequest(id: string): Promise<boolean> {
+  const { data } = await supabaseAdmin.from("approval_requests").delete().eq("id", id).eq("status", "pending").select("id");
+  return (data ?? []).length > 0;
+}
+
+/** Approved requests this administrator has not opened yet (the number on the bell). */
+export async function countNewApprovals(adminId: string): Promise<number> {
+  const { count, error } = await supabaseAdmin
+    .from("approval_requests")
+    .select("id", { count: "exact", head: true })
+    .eq("status", "approved")
+    .not("seen_by", "cs", `{${adminId}}`);
+  return error ? 0 : count ?? 0;
+}
+
+/** Marks every approved request as seen by this administrator (each administrator is told separately). */
+export async function markApprovalsSeen(adminId: string): Promise<void> {
+  const { data } = await supabaseAdmin.from("approval_requests").select("id, seen_by").eq("status", "approved").not("seen_by", "cs", `{${adminId}}`);
+  await Promise.all((data ?? []).map((r) => supabaseAdmin.from("approval_requests").update({ seen_by: [...((r.seen_by as string[]) ?? []), adminId] }).eq("id", r.id as string)));
+}

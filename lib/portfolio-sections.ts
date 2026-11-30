@@ -25,6 +25,8 @@ export interface Subsection {
   showPercent?: boolean;
   /** A place to upload that is not required: it is left out of the completion slots, so adding it does not change anyone's نسبة الإنجاز. */
   optional?: boolean;
+  /** Not a place to upload files: the administration sends the request, the teacher approves it and sends it back. */
+  approval?: "exam_assignment" | "curriculum_ack";
 }
 
 export interface PortfolioSection {
@@ -155,9 +157,10 @@ export const PORTFOLIO_SECTIONS: PortfolioSection[] = [
     subsections: [
       { key: "administrative_tasks", labelAr: "التكاليف الإدارية" },
       { key: "exam_writing", labelAr: "تكاليف وضع الاختبارات" },
+      { key: "exam_assignment", labelAr: "تكليف الاختبارات", approval: "exam_assignment" },
       { key: "duty", labelAr: "المناوبة" },
       { key: "recess_supervision", labelAr: "إشراف الفسحة" },
-      { key: "curriculum_completion_acknowledgment", labelAr: "إقرار إنهاء المنهج" },
+      { key: "curriculum_completion_acknowledgment", labelAr: "إقرار إنهاء المنهج", approval: "curriculum_ack" },
     ],
     teacherWritable: false,
     accentColor: "#c026d3",

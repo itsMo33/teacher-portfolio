@@ -21,6 +21,7 @@ export function ProgressGrid({
   scheduleHref = "/teacher/schedule",
   scheduleUploadedLabel = "معروض",
   professionalLicenseExempt = false,
+  pendingApprovals,
 }: {
   /** Maps "category:subcategory" (subcategory empty string when the section has none) to file count. */
   slotCounts: Record<string, number>;
@@ -37,6 +38,8 @@ export function ProgressGrid({
   /** When true, "الرخصة المهنية" shows as "معفى" instead of a file count -- the slotCounts value
    *  for it is a synthetic 1, not a real upload, so it must never be shown as if one exists. */
   professionalLicenseExempt?: boolean;
+  /** Requests waiting for the teacher's approval, by kind (تكليف الاختبارات, إقرار إنهاء المنهج). */
+  pendingApprovals?: Record<string, number>;
 }) {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -126,7 +129,14 @@ export function ProgressGrid({
                   const subRequired = sub.requiredCount ?? 1;
                   const subPercent = Math.round(Math.min(subCount / subRequired, 1) * 100);
                   const subDone = subCount >= subRequired;
-                  const subText = COMPLETION_EXCLUDED_KEYS.includes(section.key)
+                  const pendingCount = sub.approval ? pendingApprovals?.[sub.approval] ?? 0 : 0;
+                  const subText = sub.approval
+                    ? pendingCount > 0
+                      ? `بانتظار موافقتك (${pendingCount})`
+                      : subCount > 0
+                        ? `${subCount} ملف`
+                        : null
+                    : COMPLETION_EXCLUDED_KEYS.includes(section.key)
                     ? subCount > 0
                       ? `${subCount} ملف`
                       : null

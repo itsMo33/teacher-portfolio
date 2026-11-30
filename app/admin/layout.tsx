@@ -7,6 +7,7 @@ import { getSchoolManagementCategory } from "@/lib/school-files";
 import { canReview } from "@/lib/weekly-review";
 import { getReferralActor } from "@/lib/student-referrals";
 import { inquiryAttention, listInquiries, toTeacherView } from "@/lib/inquiries";
+import { countNewApprovals } from "@/lib/approvals";
 
 const fullNavItems: NavItem[] = [
   { href: "/admin", label: "لوحة تحكم" },
@@ -23,6 +24,7 @@ const fullNavItems: NavItem[] = [
   { href: "/admin/school-management", label: "الإنجاز المدرسي" },
   { href: "/admin/weekly-review", label: "متابعة ملفات المعلمين" },
   { href: "/admin/inquiries", label: "المسائلات" },
+  { href: "/admin/approvals", label: "التكاليف والإقرارات" },
   { href: "/admin/staff-files", label: "ملفات عامة (الإداريين)" },
   { href: "/admin/late-minutes", label: "دقائق تأخر المعلمين" },
   { href: "/admin/student-referrals", label: "تحويلات الطلاب" },
@@ -78,7 +80,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         ]
       : fullNavItems.filter((item) => {
           if (item.href === "/admin/student-referrals") return !!session && getReferralActor(session.user) === "viewer";
-          if (item.href === "/admin/weekly-review" || item.href === "/admin/inquiries" || item.href === "/admin/late-minutes") return !!session && canReview(session.user);
+          if (item.href === "/admin/weekly-review" || item.href === "/admin/inquiries" || item.href === "/admin/approvals" || item.href === "/admin/late-minutes") return !!session && canReview(session.user);
           return true;
         });
 
@@ -100,6 +102,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const reviewer = fullAdmin && !!session && canReview(session.user);
   const referralViewer = fullAdmin && !!session && getReferralActor(session.user) === "viewer";
   const counts = fullAdmin ? await getAdminAlerts({ inquiries: reviewer, referrals: referralViewer }) : null;
+  const newApprovals = reviewer && session ? await countNewApprovals(session.user.id) : 0;
   const alerts: AdminAlert[] = counts
     ? [
         { label: "تنتظر قرارك (ردّ عليها المعلم)", count: counts.inquiriesAdmin, href: "/admin/inquiries?filter=admin", tone: "amber" },
@@ -107,6 +110,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         { label: "جاهزة للبت (انقضت مهلة المعلم بدون رد)", count: counts.inquiriesReady, href: "/admin/inquiries?filter=teacher_late", tone: "red" },
         { label: "عند المعلمين (في مهلتهم)", count: counts.inquiriesWithTeachers, href: "/admin/inquiries?filter=with_teacher", tone: "blue" },
         { label: "تحويلات طلاب لم تُفتح", count: counts.referralsUnopened, href: "/admin/student-referrals", tone: "blue" },
+        { label: "موافقات معلمين جديدة (تكاليف وإقرارات)", count: newApprovals, href: "/admin/approvals", tone: "amber" },
       ]
     : [];
 
@@ -117,7 +121,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       navItems={navItems}
       alerts={alerts}
       // what the administration can act on now (the ones with teachers, still inside their time, are not on it)
-      bellCount={counts ? counts.inquiriesAdmin + counts.inquiriesReady + counts.referralsUnopened : 0}
+      bellCount={counts ? counts.inquiriesAdmin + counts.inquiriesReady + counts.referralsUnopened + newApprovals : 0}
       grouped={fullAdmin}
       demoViewOnly={session?.user?.demoViewOnly}
     >
