@@ -35,7 +35,7 @@ export async function buildApprovalPdf(item: ApprovalView, filePath: string | nu
   if (item.status === "approved" && item.approvedAt) {
     const page = doc.addPage([A4.width, A4.height]);
     const frame = rgb(0.2, 0.2, 0.25);
-    page.drawRectangle({ x: 40, y: A4.height - 470, width: A4.width - 80, height: 400, borderColor: frame, borderWidth: 1.2 });
+    page.drawRectangle({ x: 40, y: A4.height - 385, width: A4.width - 80, height: 205, borderColor: frame, borderWidth: 1.2 });
 
     await drawLine(doc, page, "المملكة العربية السعودية · وزارة التعليم", { center: A4.width / 2, baseline: 100, size: 11 });
     await drawLine(doc, page, "ثانوية مكة المكرمة", { center: A4.width / 2, baseline: 128, size: 18 });
@@ -58,13 +58,6 @@ export async function buildApprovalPdf(item: ApprovalView, filePath: string | nu
     }
     y += 10;
     await drawLine(doc, page, `✓ وافق ${item.teacherName} إلكترونيًا بتاريخ ${riyadhDateTime(item.approvedAt)} (توقيت الرياض)`, { right: RIGHT, baseline: y, size: 13 });
-
-    // signature lines
-    const sy = 395;
-    await drawLine(doc, page, "توقيع المعلم", { right: RIGHT, baseline: sy, size: 12 });
-    page.drawLine({ start: { x: 330, y: A4.height - sy - 34 }, end: { x: RIGHT, y: A4.height - sy - 34 }, thickness: 0.8, color: frame });
-    await drawLine(doc, page, "اعتماد مدير المدرسة", { right: 290, baseline: sy, size: 12 });
-    page.drawLine({ start: { x: LEFT, y: A4.height - sy - 34 }, end: { x: 290, y: A4.height - sy - 34 }, thickness: 0.8, color: frame });
   }
   return doc.save();
 }
