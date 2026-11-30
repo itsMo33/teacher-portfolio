@@ -3,7 +3,7 @@ import { supabaseAdmin } from "@/lib/supabase/server";
 import { sendPush } from "@/lib/push";
 import { APPROVAL_LABEL, type ApprovalKind, type ApprovalView } from "@/lib/approvals-shared";
 
-const SELECT = "id, kind, teacher_id, title, subject, details, due_date, created_at, status, approved_at, teacher:users!approval_requests_teacher_id_fkey(name)";
+const SELECT = "id, kind, teacher_id, title, subject, details, due_date, created_at, status, approved_at, file_path, file_name, teacher:users!approval_requests_teacher_id_fkey(name)";
 
 type Row = {
   id: string;
@@ -16,9 +16,12 @@ type Row = {
   created_at: string;
   status: "pending" | "approved";
   approved_at: string | null;
+  file_path: string | null;
+  file_name: string | null;
   teacher: { name: string } | { name: string }[] | null;
 };
 
+/** The page's own view, without the storage path. */
 function toView(r: Row): ApprovalView {
   return {
     id: r.id,
@@ -28,6 +31,7 @@ function toView(r: Row): ApprovalView {
     title: r.title,
     subject: r.subject,
     details: r.details,
+    fileName: r.file_name,
     dueDate: r.due_date,
     createdAt: r.created_at,
     status: r.status,
@@ -51,6 +55,17 @@ export async function getApproval(id: string): Promise<ApprovalView | null> {
   return (await listApprovals({ id }))[0] ?? null;
 }
 
+/** A request with the place of its PDF in storage (for the server only). */
+export async function listApprovalFiles(opts: { id?: string; kind?: ApprovalKind; status?: "pending" | "approved" }): Promise<{ view: ApprovalView; filePath: string | null }[]> {
+  let q = supabaseAdmin.from("approval_requests").select(SELECT).order("created_at", { ascending: true });
+  if (opts.id) q = q.eq("id", opts.id);
+  if (opts.kind) q = q.eq("kind", opts.kind);
+  if (opts.status) q = q.eq("status", opts.status);
+  const { data, error } = await q;
+  if (error) return [];
+  return ((data ?? []) as unknown as Row[]).map((r) => ({ view: toView(r), filePath: r.file_path }));
+}
+
 /** What waits for a teacher's approval, by kind. */
 export async function pendingByKind(teacherId: string): Promise<Record<ApprovalKind, number>> {
   const out: Record<ApprovalKind, number> = { exam_assignment: 0, curriculum_ack: 0 };
@@ -67,27 +82,26 @@ export async function getApprovalAdminIds(): Promise<string[]> {
 
 export async function createApprovals(input: {
   kind: ApprovalKind;
-  teacherIds: string[];
   title: string;
-  subject: string | null;
   details: string | null;
-  dueDate: string | null;
   createdBy: string;
+  /** One request per teacher, each with its own PDF (several teachers may share one file). */
+  items: { teacherId: string; filePath: string; fileName: string }[];
 }): Promise<{ created: number; error?: string }> {
-  const rows = input.teacherIds.map((teacher_id) => ({
+  const rows = input.items.map((i) => ({
     kind: input.kind,
-    teacher_id,
+    teacher_id: i.teacherId,
     title: input.title,
-    subject: input.subject,
     details: input.details,
-    due_date: input.dueDate,
+    file_path: i.filePath,
+    file_name: i.fileName,
     created_by: input.createdBy,
   }));
   const { error } = await supabaseAdmin.from("approval_requests").insert(rows);
   if (error) return { created: 0, error: error.message };
   // each teacher is told once, on every device
   await Promise.all(
-    input.teacherIds.map((id) =>
+    [...new Set(input.items.map((i) => i.teacherId))].map((id) =>
       sendPush([id], { title: APPROVAL_LABEL[input.kind], body: `وصلك ${APPROVAL_LABEL[input.kind]} بانتظار موافقتك.`, url: "/teacher/portfolio/tasks_assignments", tag: `approval-${input.kind}` }),
     ),
   );

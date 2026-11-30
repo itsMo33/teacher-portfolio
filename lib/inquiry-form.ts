@@ -47,7 +47,7 @@ function escapeMarkup(s: string) {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
-interface Placed {
+export interface Placed {
   /** Right edge, left edge or centre of the text (one of them), in PDF points from the page's left. */
   right?: number;
   left?: number;
@@ -59,7 +59,7 @@ interface Placed {
 
 /** Writes one line of Arabic/Latin text onto the page. The text is shaped and ordered by Pango (through sharp), which
  *  PDF libraries cannot do for Arabic, and placed as a transparent image. */
-async function drawLine(doc: PDFDocument, page: PDFPage, text: string, at: Placed) {
+export async function drawLine(doc: PDFDocument, page: PDFPage, text: string, at: Placed) {
   if (!text.trim()) return;
   const font = getFont();
   const png = await sharp({
@@ -84,7 +84,7 @@ async function drawLine(doc: PDFDocument, page: PDFPage, text: string, at: Place
 }
 
 /** Breaks text into lines no wider than `width` points at the given size (words are measured as shaped). */
-function wrap(text: string, size: number, width: number): string[] {
+export function wrap(text: string, size: number, width: number): string[] {
   const font = getFont();
   const lines: string[] = [];
   for (const paragraph of text.split(/\r?\n/)) {

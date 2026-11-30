@@ -8,16 +8,10 @@ export const APPROVAL_LABEL: Record<ApprovalKind, string> = {
   curriculum_ack: "إقرار إنهاء المنهج",
 };
 
-/** The text the administration starts from (it can be changed before sending). */
-export const APPROVAL_DEFAULT_DETAILS: Record<ApprovalKind, string> = {
-  exam_assignment: "تم تكليفكم بوضع اختبارات المقرر الموضّح أدناه، وتسليمها للإدارة في الموعد المحدد.",
-  curriculum_ack: "أقرّ بأنني أنهيت تدريس المنهج المقرر لمقرراتي للفصل الدراسي الحالي.",
-};
-
-/** The sentence under the form's approval box. */
+/** The sentence on the approval page added after the administration's PDF. */
 export const APPROVAL_STATEMENT: Record<ApprovalKind, string> = {
-  exam_assignment: "أقرّ بموافقتي على التكليف الموضّح أعلاه، وأتعهد بتنفيذه في الموعد المحدد.",
-  curriculum_ack: "أقرّ بصحة ما ورد أعلاه، وأتحمل المسؤولية النظامية عنه.",
+  exam_assignment: "أقرّ بأنني اطلعت على التكليف الموضّح في الملف المرفق، وأوافق عليه وأتعهد بتنفيذه في الموعد المحدد.",
+  curriculum_ack: "أقرّ بأنني اطلعت على الإقرار الموضّح في الملف المرفق، وأوافق على ما ورد فيه وأتحمل المسؤولية النظامية عنه.",
 };
 
 export interface ApprovalView {
@@ -28,6 +22,8 @@ export interface ApprovalView {
   title: string;
   subject: string | null;
   details: string | null;
+  /** The attached PDF's name (null for a request made before files were attached). */
+  fileName: string | null;
   dueDate: string | null;
   createdAt: string;
   status: "pending" | "approved";
