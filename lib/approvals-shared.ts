@@ -35,9 +35,9 @@ export interface ApprovalView {
 }
 
 export function formatRiyadhDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("ar-SA", { timeZone: "Asia/Riyadh", year: "numeric", month: "long", day: "numeric" });
+  return new Date(iso).toLocaleDateString("ar-SA", { timeZone: "Asia/Riyadh", calendar: "gregory", year: "numeric", month: "long", day: "numeric" });
 }
 
 export function formatRiyadhDateTime(iso: string): string {
-  return new Date(iso).toLocaleString("ar-SA", { timeZone: "Asia/Riyadh", year: "numeric", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  return new Date(iso).toLocaleString("ar-SA", { timeZone: "Asia/Riyadh", calendar: "gregory", year: "numeric", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" });
 }

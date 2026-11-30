@@ -63,6 +63,7 @@ export function AdminApprovals({ teachers, items }: { teachers: { id: string; na
     router.refresh();
   }
 
+  const select = "rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-50";
   const field = "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-50";
 
   return (
@@ -138,7 +139,7 @@ export function AdminApprovals({ teachers, items }: { teachers: { id: string; na
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-bold text-slate-900 dark:text-slate-50">المرسل ({shown.length})</h3>
           <div className="flex flex-wrap items-center gap-2 text-sm">
-            <select className={`${field} w-auto`} value={filterKind} onChange={(e) => setFilterKind(e.target.value as typeof filterKind)}>
+            <select className={select} value={filterKind} onChange={(e) => setFilterKind(e.target.value as typeof filterKind)}>
               <option value="all">كل الأنواع</option>
               {APPROVAL_KINDS.map((k) => (
                 <option key={k} value={k}>
@@ -146,7 +147,7 @@ export function AdminApprovals({ teachers, items }: { teachers: { id: string; na
                 </option>
               ))}
             </select>
-            <select className={`${field} w-auto`} value={filterStatus} onChange={(e) => setFilterStatus(e.target.value as typeof filterStatus)}>
+            <select className={select} value={filterStatus} onChange={(e) => setFilterStatus(e.target.value as typeof filterStatus)}>
               <option value="all">كل الحالات</option>
               <option value="pending">بانتظار الموافقة</option>
               <option value="approved">وافقوا</option>
