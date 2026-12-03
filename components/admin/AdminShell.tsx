@@ -49,7 +49,7 @@ function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
 const GROUPS: { key: string; label: string; icon: IconName; hrefs: string[] }[] = [
   { key: "home", label: "الرئيسية", icon: "home", hrefs: ["/admin"] },
   { key: "teachers", label: "المعلمون والملفات", icon: "users", hrefs: ["/admin/teachers", "/admin/teachers/new", "/admin/teachers/import", "/admin/uploads", "/admin/weekly-review", "/admin/staff-files"] },
-  { key: "follow", label: "المسائلات والمتابعة", icon: "scale", hrefs: ["/admin/inquiries", "/admin/approvals", "/admin/assistant", "/admin/teacher-performance", "/admin/late-minutes", "/admin/student-referrals"] },
+  { key: "follow", label: "المسائلات والمتابعة", icon: "scale", hrefs: ["/admin/inquiries", "/admin/approvals", "/admin/teacher-performance", "/admin/late-minutes", "/admin/student-referrals"] },
   { key: "schedules", label: "الجداول", icon: "calendar", hrefs: ["/admin/school-schedule", "/admin/substitute-schedule", "/admin/schedule-builder"] },
   { key: "reports", label: "التقارير والإحصائيات", icon: "chart", hrefs: ["/admin/statistics", "/admin/reports", "/admin/school-management"] },
   { key: "system", label: "النظام", icon: "settings", hrefs: ["/admin/activity-log", "/admin/trash", "/admin/settings"] },

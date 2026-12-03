@@ -8,7 +8,6 @@ import { canReview } from "@/lib/weekly-review";
 import { getReferralActor } from "@/lib/student-referrals";
 import { inquiryAttention, listInquiries, toTeacherView } from "@/lib/inquiries";
 import { countNewApprovals } from "@/lib/approvals";
-import { canUseAssistant } from "@/lib/assistant/access";
 
 const fullNavItems: NavItem[] = [
   { href: "/admin", label: "لوحة تحكم" },
@@ -96,8 +95,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       ownInquiryNav = [{ href: "/admin/my-inquiries", label: count > 0 ? `مسائلاتي (${count})` : "مسائلاتي" }];
     }
   }
-  const assistantNav: NavItem[] = canUseAssistant(session?.user) ? [{ href: "/admin/assistant", label: "المساعد الذكي" }] : [];
-  const navItems: NavItem[] = [...baseNavItems, ...assistantNav, ...ownInquiryNav];
+  const navItems: NavItem[] = [...baseNavItems, ...ownInquiryNav];
 
   // The full administrator (no scope, no single-tool grant) gets the sections, the search and the alerts bell.
   const fullAdmin = !!session && !restrictedCategory && !canBuildSchedule && classTimeNav.length === 0 && session.user.role !== "teacher";
