@@ -61,6 +61,13 @@ function guessMimeType(fileName: string): string {
   return "application/octet-stream";
 }
 
+/** The section as the review screens name it: «القسم / البند». */
+export function reviewSectionLabel(category: string, subcategory: string | null): string {
+  const section = getSection(category);
+  const subLabel = subcategory ? section?.subsections?.find((s) => s.key === subcategory)?.labelAr ?? subcategory : null;
+  return [section?.labelAr ?? category, subLabel].filter(Boolean).join(" / ");
+}
+
 type AttachmentRow = {
   id: string;
   teacher_id: string;
@@ -102,12 +109,10 @@ async function toReviewFiles(attachments: AttachmentRow[], schedules: ScheduleRo
   };
 
   for (const a of newAttachments) {
-    const section = getSection(a.category);
-    const subLabel = a.subcategory ? section?.subsections?.find((s) => s.key === a.subcategory)?.labelAr ?? a.subcategory : null;
     push(a.teacher_id, {
       id: a.id,
       kind: "attachment",
-      sectionLabel: [section?.labelAr ?? a.category, subLabel].filter(Boolean).join(" / "),
+      sectionLabel: reviewSectionLabel(a.category, a.subcategory),
       fileName: a.file_name,
       mimeType: a.mime_type || guessMimeType(a.file_name),
       uploadedAt: a.uploaded_at,

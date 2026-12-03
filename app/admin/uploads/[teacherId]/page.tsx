@@ -131,7 +131,7 @@ export default async function AdminUploadsForTeacherPage({
                         </h4>
                       )}
                       {!readOnly && (
-                        <FileUploadDropzone
+                        <FileUploadDropzone warnBlur
                           uploadUrl="/api/portfolio/upload"
                           extraFields={{ category: section.key, subcategory: sub.key, teacherId }}
                         />

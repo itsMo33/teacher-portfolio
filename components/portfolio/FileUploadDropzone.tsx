@@ -18,9 +18,12 @@ function getSignedUrlEndpoint(uploadUrl: string): string {
 export function FileUploadDropzone({
   uploadUrl,
   extraFields,
+  warnBlur = false,
 }: {
   uploadUrl: string;
   extraFields?: Record<string, string>;
+  /** Ask before uploading a picture that looks out of focus. Only the administration's upload pages turn this on. */
+  warnBlur?: boolean;
 }) {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -88,7 +91,7 @@ export function FileUploadDropzone({
 
     // a picture that looks out of focus is pointed out before it goes (checked on this device; the choice stays with the teacher)
     const blurry: string[] = [];
-    for (const file of Array.from(files)) {
+    for (const file of warnBlur ? Array.from(files) : []) {
       const p = await blurProbability(file);
       if (p !== null && p >= BLUR_ALARM) blurry.push(file.name);
     }

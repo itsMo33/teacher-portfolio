@@ -15,6 +15,13 @@ export interface ReviewFileItem {
   reviewNote: string | null;
 }
 
+export interface FileHintItem {
+  lane: "likely_accept" | "look";
+  text: string;
+  blurry: boolean;
+  suggestedNotes: string[];
+}
+
 const STATUS_LABELS = { accepted: "مقبول", needs_revision: "يحتاج تعديل" } as const;
 
 function FilePreview({ file }: { file: ReviewFileItem }) {
@@ -35,7 +42,7 @@ function FilePreview({ file }: { file: ReviewFileItem }) {
   );
 }
 
-export function FileRow({ file }: { file: ReviewFileItem }) {
+export function FileRow({ file, hint }: { file: ReviewFileItem; hint?: FileHintItem }) {
   // The verdict shows at once and is saved in the background -- no waiting on a full page refresh.
   const [verdict, setVerdictState] = useState<{ status: ReviewFileItem["reviewStatus"]; note: string | null }>({
     status: file.reviewStatus,
@@ -74,6 +81,13 @@ export function FileRow({ file }: { file: ReviewFileItem }) {
           <p className="text-xs text-slate-500">
             {file.sectionLabel} -- {new Date(file.uploadedAt).toLocaleDateString("ar-SA")}
           </p>
+          {hint && !verdict.status && (
+            <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+              <span className={`rounded-full px-1.5 py-0.5 ${hint.lane === "likely_accept" ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300" : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"}`}>{hint.lane === "likely_accept" ? "الأرجح قبوله" : "تحتاج نظرة"}</span>
+              {hint.blurry && <span className="rounded-full bg-red-100 px-1.5 py-0.5 text-red-700 dark:bg-red-900/40 dark:text-red-300">تبدو غير واضحة</span>}
+              <span>{hint.text}</span>
+            </p>
+          )}
         </div>
         {verdict.status && (
           <span
@@ -134,6 +148,16 @@ export function FileRow({ file }: { file: ReviewFileItem }) {
             placeholder="شنو المطلوب تعديله؟ (يوصل للمعلم مع الملف)"
             className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm text-slate-900 dark:text-slate-50 focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]"
           />
+          {hint && hint.suggestedNotes.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] text-slate-500">ملاحظات سابقة لهذا القسم:</span>
+              {hint.suggestedNotes.map((n) => (
+                <button key={n} type="button" onClick={() => setNote(n)} className="rounded-full border border-slate-300 px-2 py-0.5 text-[11px] text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">
+                  {n}
+                </button>
+              ))}
+            </div>
+          )}
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -160,11 +184,13 @@ export function ReviewTeacherCard({
   name,
   subject,
   files,
+  hints = {},
 }: {
   teacherId: string;
   name: string;
   subject: string | null;
   files: ReviewFileItem[];
+  hints?: Record<string, FileHintItem>;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -207,7 +233,7 @@ export function ReviewTeacherCard({
       {error && <p className="text-xs text-red-600 dark:text-red-400">{error}</p>}
       <ul className="flex flex-col gap-2">
         {files.map((f) => (
-          <FileRow key={f.id} file={f} />
+          <FileRow key={f.id} file={f} hint={hints[f.id]} />
         ))}
       </ul>
     </section>

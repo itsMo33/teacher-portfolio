@@ -4,6 +4,8 @@ import { auth } from "@/lib/auth/auth-options";
 import { canReview, getAllFilesForTeacher, getWeeklyReview, type MissingTeacher } from "@/lib/weekly-review";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import { FileRow, ReviewTeacherCard } from "@/components/weekly-review/ReviewTeacherCard";
+import { BulkAcceptButton } from "@/components/weekly-review/BulkAcceptButton";
+import { buildHints } from "@/lib/review/hints";
 
 const DAY_OPTIONS = [7, 14, 30];
 
@@ -50,6 +52,9 @@ export default async function WeeklyReviewPage({ searchParams }: { searchParams:
   const archiveTeacher = allTeachers.find((t) => t.id === teacherParam) ?? null;
   const archiveFiles = archiveTeacher ? await getAllFilesForTeacher(archiveTeacher.id) : [];
   const newFileCount = review.groups.reduce((sum, g) => sum + g.files.length, 0);
+  // advice from the reviewer's own history: which files are almost always accepted, what the picture audit saw, notes used before
+  const { hints, documentShare } = await buildHints([...review.groups.flatMap((g) => g.files), ...archiveFiles]);
+  const likelyAccept = review.groups.flatMap((g) => g.files).filter((f) => hints[f.id]?.lane === "likely_accept").map((f) => f.id);
 
   return (
     <div className="flex flex-col gap-6 max-w-4xl">
@@ -75,6 +80,7 @@ export default async function WeeklyReviewPage({ searchParams }: { searchParams:
 
       <section className="flex flex-col gap-3">
         <h3 className="text-lg font-bold text-slate-900 dark:text-slate-50">الجديد</h3>
+        <BulkAcceptButton ids={likelyAccept} sentBackShare={documentShare} />
         {review.groups.map((g) => (
           <ReviewTeacherCard
             key={g.teacherId}
@@ -82,6 +88,7 @@ export default async function WeeklyReviewPage({ searchParams }: { searchParams:
             name={g.name}
             subject={g.subject}
             files={g.files}
+            hints={hints}
           />
         ))}
         {review.groups.length === 0 && <p className="text-sm text-slate-400">ما فيه ملفات جديدة بانتظار مراجعتك.</p>}
@@ -119,7 +126,7 @@ export default async function WeeklyReviewPage({ searchParams }: { searchParams:
             </p>
             <ul className="flex flex-col gap-2">
               {archiveFiles.map((f) => (
-                <FileRow key={f.id} file={f} />
+                <FileRow key={f.id} file={f} hint={hints[f.id]} />
               ))}
             </ul>
             {archiveFiles.length === 0 && <p className="text-sm text-slate-400">هذا المعلم ما رفع أي ملف.</p>}
