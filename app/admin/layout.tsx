@@ -22,6 +22,7 @@ const fullNavItems: NavItem[] = [
   { href: "/admin/teachers/import", label: "استيراد معلمين" },
   { href: "/admin/statistics", label: "الإحصائيات" },
   { href: "/admin/reports", label: "تصدير تقرير" },
+  { href: "/admin/image-audit", label: "فحص الصور" },
   { href: "/admin/school-management", label: "الإنجاز المدرسي" },
   { href: "/admin/weekly-review", label: "متابعة ملفات المعلمين" },
   { href: "/admin/inquiries", label: "المسائلات" },
@@ -81,7 +82,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         ]
       : fullNavItems.filter((item) => {
           if (item.href === "/admin/student-referrals") return !!session && getReferralActor(session.user) === "viewer";
-          if (item.href === "/admin/weekly-review" || item.href === "/admin/inquiries" || item.href === "/admin/approvals" || item.href === "/admin/late-minutes") return !!session && canReview(session.user);
+          if (item.href === "/admin/weekly-review" || item.href === "/admin/inquiries" || item.href === "/admin/approvals" || item.href === "/admin/image-audit" || item.href === "/admin/late-minutes") return !!session && canReview(session.user);
           return true;
         });
 

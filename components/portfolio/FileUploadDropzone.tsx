@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { BLUR_ALARM, blurProbability } from "@/lib/cv/client-blur";
 
 // Vercel caps a serverless function's request body at 4.5MB, well under the 10MB files this app
 // accepts. Files under this threshold go through the old direct-POST path unchanged; anything
@@ -84,6 +85,19 @@ export function FileUploadDropzone({
 
     setUploading(true);
     setError(null);
+
+    // a picture that looks out of focus is pointed out before it goes (checked on this device; the choice stays with the teacher)
+    const blurry: string[] = [];
+    for (const file of Array.from(files)) {
+      const p = await blurProbability(file);
+      if (p !== null && p >= BLUR_ALARM) blurry.push(file.name);
+    }
+    const warning = ["تبدو هذه الصور غير واضحة:", ...blurry, "", "الأفضل إعادة تصويرها بإضاءة وتركيز أفضل. هل ترفعها كما هي؟"].join("\n");
+    if (blurry.length > 0 && !window.confirm(warning)) {
+      setUploading(false);
+      if (inputRef.current) inputRef.current.value = "";
+      return;
+    }
 
     const errors: string[] = [];
     for (const file of Array.from(files)) {
